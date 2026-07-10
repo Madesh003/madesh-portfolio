@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>madesh003 :: root shell</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Bebas+Neue&family=Oxanium:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#05070a;
+    --bg-panel:#0a0f0d;
+    --bg-panel-2:#0c1310;
+    --green:#39ff88;
+    --green-dim:#1a8f52;
+    --cyan:#4bf7ff;
+    --cyan-dim:#1f8a92;
+    --amber:#ffb545;
+    --amber-dim:#8a6520;
+    --text:#c8f5d8;
+    --text-dim:#5f8a72;
+    --border:#123322;
+    --danger:#ff4f6d;
+    --mono:'JetBrains Mono', monospace;
+    --display:'Bebas Neue', sans-serif;
+    --ui:'Oxanium', sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--mono);
+    overflow-x:hidden;
+    min-height:100vh;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background:repeating-linear-gradient(
+      0deg, rgba(57,255,136,0.025) 0px, rgba(57,255,136,0.025) 1px,
+      transparent 1px, transparent 3px
+    );
+    pointer-events:none;
+    z-index:9998;
+    mix-blend-mode:overlay;
+  }
+  body::after{
+    content:"";
+    position:fixed; inset:0;
+    background:radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.55) 100%);
+    pointer-events:none;
+    z-index:9997;
+  }
+  ::selection{ background:var(--green); color:#04120a; }
+  a{ color:inherit; text-decoration:none; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar{ width:10px; }
+  ::-webkit-scrollbar-track{ background:var(--bg); }
+  ::-webkit-scrollbar-thumb{ background:var(--border); border:1px solid var(--green-dim); }
+
+  /* ============ BIOS BOOT SCREEN ============ */
+  #boot-screen{
+    position:fixed; inset:0; z-index:99999;
+    background:#000;
+    color:#39ff88;
+    font-family:var(--mono);
+    padding:28px 34px;
+    font-size:13px;
+    line-height:1.65;
+    white-space:pre-wrap;
+    overflow:hidden;
+  }
+  #boot-screen .boot-line{ opacity:0; animation:bootLineIn 0.05s forwards; }
+  @keyframes bootLineIn{ to{opacity:1;} }
+  #boot-cursor{
+    display:inline-block; width:8px; height:14px; background:#39ff88;
+    animation:blink 0.9s steps(1) infinite; vertical-align:middle;
+  }
+  @keyframes blink{ 50%{ opacity:0; } }
+  #boot-screen.hide{
+    animation:bootOut 0.6s ease forwards;
+  }
+  @keyframes bootOut{
+    0%{ opacity:1; filter:brightness(1); }
+    60%{ opacity:1; filter:brightness(3); }
+    100%{ opacity:0; filter:brightness(3); visibility:hidden; }
+  }
+  #boot-bar-track{
+    width:100%; max-width:420px; height:14px;
+    border:1px solid var(--green-dim);
+    margin-top:10px;
+    position:relative;
+  }
+  #boot-bar-fill{
+    height:100%; width:0%;
+    background:repeating-linear-gradient(45deg, #39ff88, #39ff88 6px, #0d3a22 6px, #0d3a22 12px);
+  }
+
+  #site{ display:none; }
+  #site.ready{ display:block; }
+
+  /* ============ NAVBAR ============ */
+  #navbar{
+    position:fixed; top:0; left:0; right:0; z-index:500;
+    background:rgba(5,7,10,0.85);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 22px;
+    height:52px;
+  }
+  #navbar .brand{
+    font-family:var(--ui); font-weight:700; font-size:14px;
+    color:var(--green); letter-spacing:0.5px;
+    display:flex; align-items:center; gap:8px;
+  }
+  #navbar .brand .dot{
+    width:8px; height:8px; border-radius:50%; background:var(--green);
+    box-shadow:0 0 8px var(--green);
+    animation:pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:0.35;} }
+  #nav-links{ display:flex; gap:4px; }
+  #nav-links a{
+    font-family:var(--ui); font-size:11px; letter-spacing:1.5px;
+    color:var(--text-dim); padding:8px 14px; border:1px solid transparent;
+    transition:all .2s ease;
+    text-transform:uppercase;
+  }
+  #nav-links a:hover, #nav-links a.active{
+    color:var(--cyan); border-color:var(--cyan-dim);
+    background:rgba(75,247,255,0.06);
+  }
+  #nav-clock{
+    font-family:var(--mono); font-size:12px; color:var(--amber);
+    display:flex; align-items:center; gap:10px;
+  }
+  #nav-clock .status{
+    color:var(--green-dim); font-size:10px; letter-spacing:1px;
+  }
+  #nav-burger{ display:none; color:var(--green); font-size:20px; background:none; border:none; cursor:pointer; }
+
+  /* ============ SHARED SECTION STYLES ============ */
+  section{ position:relative; padding:110px 8vw 90px; max-width:1180px; margin:0 auto; }
+  .win-frame{
+    border:1px solid var(--border);
+    background:linear-gradient(180deg, var(--bg-panel), var(--bg-panel-2));
+    box-shadow:0 0 0 1px rgba(57,255,136,0.03), 0 20px 60px -20px rgba(0,0,0,0.8);
+  }
+  .win-titlebar{
+    display:flex; align-items:center; gap:8px;
+    padding:9px 12px;
+    border-bottom:1px solid var(--border);
+    font-family:var(--ui); font-size:11px; color:var(--text-dim); letter-spacing:1px;
+  }
+  .win-dots{ display:flex; gap:6px; margin-right:6px; }
+  .win-dots span{ width:9px; height:9px; border-radius:50%; display:inline-block; }
+  .win-dots span:nth-child(1){ background:var(--danger); }
+  .win-dots span:nth-child(2){ background:var(--amber); }
+  .win-dots span:nth-child(3){ background:var(--green); }
+
+  .eyebrow{
+    font-family:var(--ui); font-size:11px; letter-spacing:3px;
+    color:var(--cyan); text-transform:uppercase; margin-bottom:10px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{ content:"//"; color:var(--green-dim); }
+  .sec-title{
+    font-family:var(--display); font-size:clamp(32px,5vw,52px);
+    letter-spacing:2px; color:var(--text); margin-bottom:34px;
+    text-transform:uppercase;
+  }
+  .sec-title span{ color:var(--green); }
+
+  /* ============ HERO ============ */
+  #hero{
+    min-height:100vh; display:flex; flex-direction:column; justify-content:center;
+    padding-top:140px; padding-bottom:60px;
+  }
+  .hero-tag{
+    font-family:var(--mono); font-size:12px; color:var(--green-dim);
+    border:1px solid var(--border); display:inline-block; padding:6px 12px;
+    margin-bottom:26px; letter-spacing:1px;
+  }
+  .hero-tag .blip{ color:var(--green); }
+  .glitch-wrap{ position:relative; margin-bottom:8px; }
+  .glitch{
+    font-family:var(--display); font-size:clamp(46px,10vw,118px);
+    line-height:0.95; letter-spacing:2px; color:var(--text);
+    position:relative; text-transform:uppercase;
+  }
+  .glitch::before, .glitch::after{
+    content:attr(data-text);
+    position:absolute; left:0; top:0; width:100%; height:100%;
+    background:var(--bg); overflow:hidden;
+  }
+  .glitch::before{
+    color:var(--cyan); left:2px; text-shadow:-2px 0 var(--cyan);
+    animation:glitchTop 3.5s infinite linear alternate-reverse;
+    clip-path:polygon(0 0,100% 0,100% 45%,0 45%);
+  }
+  .glitch::after{
+    color:var(--danger); left:-2px; text-shadow:2px 0 var(--amber);
+    animation:glitchBottom 2.6s infinite linear alternate-reverse;
+    clip-path:polygon(0 55%,100% 55%,100% 100%,0 100%);
+  }
+  @keyframes glitchTop{
+    0%{ transform:translate(0,0); } 10%{ transform:translate(-3px,-1px); }
+    20%{ transform:translate(3px,1px); } 30%{ transform:translate(-2px,0); }
+    40%{ transform:translate(2px,-1px); } 50%{ transform:translate(0,0); }
+    100%{ transform:translate(0,0); }
+  }
+  @keyframes glitchBottom{
+    0%{ transform:translate(0,0); } 15%{ transform:translate(3px,1px); }
+    30%{ transform:translate(-3px,0); } 45%{ transform:translate(2px,1px); }
+    60%{ transform:translate(-1px,-1px); } 100%{ transform:translate(0,0); }
+  }
+  .hero-sub{
+    font-family:var(--ui); font-size:clamp(14px,2vw,18px); color:var(--text-dim);
+    margin:22px 0 30px; max-width:640px; letter-spacing:0.3px;
+  }
+  .terminal{
+    max-width:640px; width:100%;
+  }
+  .term-body{ padding:16px 18px; font-size:13.5px; line-height:1.9; min-height:110px; }
+  .term-line{ color:var(--text-dim); }
+  .term-line .prompt{ color:var(--green); }
+  .term-line .path{ color:var(--cyan); }
+  #typed-role{ color:var(--amber); }
+  .cursor-blink{
+    display:inline-block; width:8px; height:16px; background:var(--amber);
+    vertical-align:middle; margin-left:2px; animation:blink 0.9s steps(1) infinite;
+  }
+  .hero-cta{ display:flex; gap:14px; margin-top:36px; flex-wrap:wrap; }
+  .btn{
+    font-family:var(--ui); font-size:12px; letter-spacing:1.5px; text-transform:uppercase;
+    padding:13px 24px; border:1px solid var(--green-dim); color:var(--green);
+    background:rgba(57,255,136,0.04);
+    transition:all .2s ease; cursor:pointer; font-weight:600;
+  }
+  .btn:hover{ background:var(--green); color:#04120a; box-shadow:0 0 22px rgba(57,255,136,0.45); }
+  .btn.alt{ border-color:var(--cyan-dim); color:var(--cyan); }
+  .btn.alt:hover{ background:var(--cyan); color:#04120a; box-shadow:0 0 22px rgba(75,247,255,0.45); }
+  .scroll-hint{
+    position:absolute; bottom:26px; left:8vw; font-family:var(--mono);
+    font-size:11px; color:var(--text-dim); letter-spacing:1px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .scroll-hint .chev{ animation:chevBounce 1.6s ease-in-out infinite; color:var(--green-dim); }
+  @keyframes chevBounce{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(5px);} }
+
+  /* ============ SKILLS ============ */
+  .skills-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px; }
+  .skill-cat{ padding:0; }
+  .skill-cat .win-body{ padding:16px 18px 20px; }
+  .skill-cat h3{
+    font-family:var(--ui); font-size:12px; letter-spacing:2px; color:var(--cyan);
+    text-transform:uppercase; margin-bottom:14px;
+  }
+  .pkg-list{ display:flex; flex-direction:column; gap:9px; }
+  .pkg{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:12.5px; color:var(--text); border-bottom:1px dashed var(--border);
+    padding-bottom:8px;
+  }
+  .pkg:last-child{ border-bottom:none; padding-bottom:0; }
+  .pkg .ok{ color:var(--green); font-size:11px; letter-spacing:1px; }
+
+  /* ============ EXPERIENCE TIMELINE ============ */
+  .timeline{ position:relative; padding-left:26px; }
+  .timeline::before{
+    content:""; position:absolute; left:5px; top:6px; bottom:6px; width:1px;
+    background:linear-gradient(180deg, var(--green), var(--cyan-dim), transparent);
+  }
+  .tl-item{ position:relative; margin-bottom:26px; }
+  .tl-item::before{
+    content:""; position:absolute; left:-26px; top:6px; width:11px; height:11px;
+    border-radius:50%; background:var(--bg); border:2px solid var(--green);
+    box-shadow:0 0 10px rgba(57,255,136,0.5);
+  }
+  .tl-item .win-body{ padding:16px 18px; }
+  .tl-head{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .tl-role{ font-family:var(--ui); font-weight:700; color:var(--text); font-size:14.5px; letter-spacing:0.4px; }
+  .tl-org{ color:var(--cyan); font-size:12px; }
+  .tl-date{
+    font-family:var(--mono); font-size:11px; color:var(--amber);
+    border:1px solid var(--amber-dim); padding:3px 9px; height:fit-content;
+  }
+  .tl-item ul{ padding-left:18px; margin-top:8px; }
+  .tl-item li{ font-size:12.5px; color:var(--text-dim); margin-bottom:6px; line-height:1.6; }
+  .tl-item li::marker{ color:var(--green-dim); }
+
+  /* ============ PROJECTS ============ */
+  .projects-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:20px; }
+  .proj-card{ display:flex; flex-direction:column; }
+  .proj-card .win-body{ padding:18px 18px 20px; flex:1; display:flex; flex-direction:column; }
+  .proj-title{
+    font-family:var(--ui); font-weight:700; font-size:14.5px; color:var(--green);
+    margin-bottom:6px; letter-spacing:0.3px;
+  }
+  .proj-year{ font-size:10.5px; color:var(--text-dim); margin-bottom:12px; letter-spacing:1px; }
+  .proj-card ul{ padding-left:16px; margin-bottom:14px; flex:1; }
+  .proj-card li{ font-size:12px; color:var(--text-dim); margin-bottom:7px; line-height:1.6; }
+  .proj-card li::marker{ color:var(--cyan-dim); }
+  .tag-row{ display:flex; flex-wrap:wrap; gap:6px; margin-top:auto; }
+  .tag{
+    font-family:var(--mono); font-size:10px; color:var(--amber);
+    border:1px solid var(--amber-dim); padding:3px 8px; letter-spacing:0.5px;
+  }
+
+  /* ============ EDUCATION / CERTS STRIP ============ */
+  .misc-grid{ display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media(max-width:700px){ .misc-grid{ grid-template-columns:1fr; } }
+  .misc-grid .win-body{ padding:16px 18px; }
+  .edu-row{ display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px dashed var(--border); font-size:12.5px; }
+  .edu-row:last-child{ border-bottom:none; }
+  .edu-row .school{ color:var(--text); }
+  .edu-row .yr{ color:var(--text-dim); font-size:11px; }
+  .edu-row .cgpa{ color:var(--green); font-size:11px; }
+  .cert-row{ display:flex; justify-content:space-between; font-size:12.5px; padding:10px 0; border-bottom:1px dashed var(--border); color:var(--text-dim); }
+  .cert-row:last-child{ border-bottom:none; }
+  .cert-row span.c-name{ color:var(--text); }
+
+  /* ============ CONTACT / TERMINAL ============ */
+  #contact-terminal{ max-width:760px; margin:0 auto; }
+  #term-output{
+    padding:18px 20px; font-size:12.5px; line-height:1.85;
+    height:280px; overflow-y:auto; color:var(--text-dim);
+  }
+  #term-output .line{ margin-bottom:2px; }
+  #term-output .sys{ color:var(--green-dim); }
+  #term-output .hl{ color:var(--cyan); }
+  #term-output .warn{ color:var(--amber); }
+  #term-output a{ color:var(--green); text-decoration:underline; }
+  #term-input-row{
+    display:flex; align-items:center; gap:8px;
+    border-top:1px solid var(--border); padding:12px 20px;
+  }
+  #term-input-row .prompt{ color:var(--green); font-size:13px; white-space:nowrap; }
+  #term-input{
+    flex:1; background:none; border:none; outline:none; color:var(--text);
+    font-family:var(--mono); font-size:13px;
+  }
+  .hint-row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .hint-chip{
+    font-family:var(--mono); font-size:10.5px; color:var(--text-dim);
+    border:1px solid var(--border); padding:5px 10px; cursor:pointer;
+    transition:all .15s ease;
+  }
+  .hint-chip:hover{ color:var(--cyan); border-color:var(--cyan-dim); }
+
+  footer{
+    text-align:center; padding:34px 20px 50px; font-size:11px;
+    color:var(--text-dim); font-family:var(--mono); letter-spacing:0.5px;
+  }
+  footer .green{ color:var(--green-dim); }
+
+  @media(max-width:820px){
+    #nav-links{
+      position:fixed; top:52px; right:0; height:calc(100vh - 52px);
+      background:rgba(5,7,10,0.98); flex-direction:column; width:220px;
+      padding:20px; transform:translateX(100%); transition:transform .25s ease;
+      border-left:1px solid var(--border);
+    }
+    #nav-links.open{ transform:translateX(0); }
+    #nav-burger{ display:block; }
+  }
+  @media(prefers-reduced-motion: reduce){
+    *{ animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ BIOS BOOT SCREEN ============ -->
+<div id="boot-screen"></div>
+
+<!-- ============ MAIN SITE ============ -->
+<div id="site">
+
+  <nav id="navbar">
+    <div class="brand"><span class="dot"></span> root@madesh:~$</div>
+    <div id="nav-links">
+      <a href="#hero" class="active">home</a>
+      <a href="#skills">skills</a>
+      <a href="#experience">experience</a>
+      <a href="#projects">projects</a>
+      <a href="#contact">contact</a>
+    </div>
+    <div id="nav-clock">
+      <span class="status">● ONLINE</span>
+      <span id="clock">00:00:00</span>
+    </div>
+    <button id="nav-burger">☰</button>
+  </nav>
+
+  <!-- ============ HERO ============ -->
+  <section id="hero">
+    <div class="hero-tag"><span class="blip">●</span> SESSION AUTHENTICATED — WELCOME, GUEST</div>
+    <div class="glitch-wrap">
+      <h1 class="glitch" data-text="MADESHWARAN R">MADESHWARAN R</h1>
+    </div>
+    <p class="hero-sub">Software Developer | Java | M.Tech CSE @ Vellore Institute of Technology, Vellore | B.E CSE @ Kingston Engineering College, Vellore</p>
+
+    <div class="terminal win-frame">
+      <div class="win-titlebar">
+        <div class="win-dots"><span></span><span></span><span></span></div>
+        whoami.sh — bash — 80x10
+      </div>
+      <div class="term-body">
+        <div class="term-line"><span class="prompt">guest@portfolio</span>:<span class="path">~</span>$ whoami</div>
+        <div class="term-line">&gt; <span id="typed-role"></span><span class="cursor-blink"></span></div>
+      </div>
+    </div>
+
+    <div class="hero-cta">
+      <a href="#projects" class="btn">./view_projects.sh</a>
+      <a href="#contact" class="btn alt">./contact_me.sh</a>
+    </div>
+
+    <div class="scroll-hint">scroll to explore <span class="chev">▾</span></div>
+  </section>
+
+  <!-- ============ SKILLS ============ -->
+  <section id="skills">
+    <div class="eyebrow">installed_packages</div>
+    <h2 class="sec-title">TECH <span>STACK</span></h2>
+    <div class="skills-grid">
+
+      <div class="skill-cat win-frame">
+        <div class="win-titlebar"><div class="win-dots"><span></span><span></span><span></span></div>languages.pkg</div>
+        <div class="win-body pkg-list">
+          <div class="pkg">Java <span class="ok">[OK]</span></div>
+          <div class="pkg">JavaScript <span class="ok">[OK]</span></div>
+          <div class="pkg">C Programming <span class="ok">[OK]</span></div>
+        </div>
+      </div>
+
+      <div class="skill-cat win-frame">
+        <div class="win-titlebar"><div class="win-dots"><span></span><span></span><span></span></div>frontend.pkg</div>
+        <div class="win-body pkg-list">
+          <div class="pkg">HTML5 <span class="ok">[OK]</span></div>
+          <div class="pkg">CSS3 <span class="ok">[OK]</span></div>
+          <div class="pkg">React.js <span class="ok">[OK]</span></div>
+        </div>
+      </div>
+
+      <div class="skill-cat win-frame">
+        <div class="win-titlebar"><div class="win-dots"><span></span><span></span><span></span></div>backend.pkg</div>
+        <div class="win-body pkg-list">
+          <div class="pkg">FastAPI <span class="ok">[OK]</span></div>
+          <div class="pkg">REST API Dev <span class="ok">[OK]</span></div>
+        </div>
+      </div>
+
+      <div class="skill-cat win-frame">
+        <div class="win-titlebar"><div class="win-dots"><span></span><span></span><span></span></div>databases.pkg</div>
+        <div class="win-body pkg-list">
+          <div class="pkg">MySQL <span class="ok">[OK]</span></div>
+          <div class="pkg">MongoDB <span class="ok">[OK]</span></div>
+        </div>
+      </div>
+
+      <div class="skill-cat win-frame">
+        <div class="win-titlebar"><div class="win-dots"><span></span><span></span><span></span></div>core.pkg</div>
+        <div class="win-body pkg-list">
+          <div class="pkg">Data Structures &amp; Algorithms <span class="ok">[OK]</span></div>
+          <div class="pkg">Object-Oriented Programming <span class="ok">[OK]</span></div>
+        </div>
+      </div>
+
+      <div class="skill-cat win-frame">
+        <div class="win-titlebar"><div class="win-dots"><span></span><span></span><span></span></div>tools.pkg</div>
+        <div class="win-body pkg-list">
+          <div class="pkg">Git / GitHub <span class="ok">[OK]</span></div>
+          <div class="pkg">VS Code <span class="ok">[OK]</span></div>
+          <div class="pkg">Excel <span class="ok">[OK]</span></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============ EXPERIENCE ============ -->
+  <section id="experience">
+    <div class="eyebrow">system_log --tail</div>
+    <h2 class="sec-title">EXPERIENCE <span>&amp; EDUCATION</span></h2>
+
+    <div class="timeline">
+      <div class="tl-item win-frame">
+        <div class="win-body">
+          <div class="tl-head">
+            <div>
+              <div class="tl-role">Frontend Developer Intern</div>
+              <div class="tl-org">FocusLogic Solutions Pvt. Ltd.</div>
+            </div>
+            <div class="tl-date">2024</div>
+          </div>
+          <ul>
+            <li>Developed scalable frontend modules using React.js (Functional Components &amp; Hooks) for dynamic UI rendering.</li>
+            <li>Implemented state management and component reusability to improve maintainability and reduce code redundancy.</li>
+            <li>Applied responsive design principles (Flexbox, CSS Grid, Bootstrap) for cross-device compatibility; gained exposure to backend concepts in .NET and C#.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="misc-grid" style="margin-top:22px;">
+      <div class="win-frame">
+        <div class="win-titlebar"><div class="win-dots"><span></span><span></span><span></span></div>education.log</div>
+        <div class="win-body">
+          <div class="edu-row">
+            <div><div class="school">M.Tech in CSE — VIT Vellore</div><div class="yr">2025 – 2027</div></div>
+            <div class="cgpa">CGPA 8.15</div>
+          </div>
+          <div class="edu-row">
+            <div><div class="school">B.E. in CSE — Kingston Engineering College</div><div class="yr">2021 – 2025</div></div>
+            <div class="cgpa">CGPA 7.94</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="win-frame">
+        <div class="win-titlebar"><div class="win-dots"><span></span><span></span><span></span></div>certificates.log</div>
+        <div class="win-body">
+          <div class="cert-row"><span class="c-name">Networking Essentials — Cisco</span><span>2023</span></div>
+          <div class="cert-row"><span class="c-name">Web Design — DLK</span><span>2023</span></div>
+          <div class="cert-row"><span class="c-name">Fundamentals of Microsoft — Microsoft</span><span>2022</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PROJECTS ============ -->
+  <section id="projects">
+    <div class="eyebrow">ls -la ./projects</div>
+    <h2 class="sec-title">SELECTED <span>BUILDS</span></h2>
+
+    <div class="projects-grid">
+
+      <div class="proj-card win-frame">
+        <div class="win-titlebar"><div class="win-dots"><span></span><span></span><span></span></div>disaster_ai.sys</div>
+        <div class="win-body">
+          <div class="proj-title">Multi-Agent AI Disaster Prediction &amp; Management</div>
+          <div class="proj-year">2026</div>
+          <ul>
+            <li>Multi-agent AI system for disaster prediction, risk assessment, and emergency response planning.</li>
+            <li>Ensemble Learning (Random Forest, Logistic Regression) with SHAP-based Explainable AI for transparent predictions.</li>
+            <li>Dedicated agents for data collection, forecasting, resource allocation, and rescue planning.</li>
+          </ul>
+          <div class="tag-row"><span class="tag">Ensemble ML</span><span class="tag">SHAP / XAI</span><span class="tag">Multi-Agent</span></div>
+        </div>
+      </div>
+
+      <div class="proj-card win-frame">
+        <div class="win-titlebar"><div class="win-dots"><span></span><span></span><span></span></div>proctor_ai.sys</div>
+        <div class="win-body">
+          <div class="proj-title">Secure Online Exam App w/ AI Proctoring</div>
+          <div class="proj-year">2025</div>
+          <ul>
+            <li>AI-based proctoring using YOLO and Computer Vision to detect face absence, multiple persons, and suspicious objects in real time.</li>
+            <li>RESTful backend services with FastAPI, integrated with a responsive React.js frontend.</li>
+            <li>Automated real-time audio alerts to keep remote exams malpractice-free.</li>
+          </ul>
+          <div class="tag-row"><span class="tag">YOLO</span><span class="tag">FastAPI</span><span class="tag">React.js</span></div>
+        </div>
+      </div>
+
+      <div class="proj-card win-frame">
+        <div class="win-titlebar"><div class="win-dots"><span></span><span></span><span></span></div>diagnostic_ai.sys</div>
+        <div class="win-body">
+          <div class="proj-title">Dual-Model AI Diagnostic Framework</div>
+          <div class="proj-year">2025</div>
+          <ul>
+            <li>CNN-based malaria detection from medical images paired with a DNN for heart disease severity prediction.</li>
+            <li>Data preprocessing, feature scaling, and model optimization to improve prediction accuracy.</li>
+            <li>Interactive web interface for real-time disease prediction and result visualization.</li>
+          </ul>
+          <div class="tag-row"><span class="tag">CNN</span><span class="tag">DNN</span><span class="tag">Healthcare AI</span></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============ CONTACT ============ -->
+  <section id="contact">
+    <div class="eyebrow">interactive_shell --connect</div>
+    <h2 class="sec-title">GET IN <span>TOUCH</span></h2>
+
+    <div id="contact-terminal" class="win-frame">
+      <div class="win-titlebar">
+        <div class="win-dots"><span></span><span></span><span></span></div>
+        contact.sh — type 'help' to begin
+      </div>
+      <div id="term-output"></div>
+      <div id="term-input-row">
+        <span class="prompt">guest@madesh:~$</span>
+        <input id="term-input" type="text" autocomplete="off" spellcheck="false" placeholder="type a command...">
+      </div>
+    </div>
+    <div class="hint-row">
+      <span class="hint-chip" data-cmd="help">help</span>
+      <span class="hint-chip" data-cmd="contact">contact</span>
+      <span class="hint-chip" data-cmd="github">github</span>
+      <span class="hint-chip" data-cmd="linkedin">linkedin</span>
+      <span class="hint-chip" data-cmd="sudo hire me">sudo hire me</span>
+    </div>
+  </section>
+
+  <footer>
+    <span class="green">[root@madesh]#</span> end of file — built with terminal love from Vellore, India — © 2026 Madeshwaran R
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ BIOS BOOT SEQUENCE ============ */
+  var bootLines = [
+    "PhoenixOS BIOS v4.15.2  (C) MADESH-INDUSTRIES",
+    "CPU: Human Intellect Core i9 @ 5.2GHz — DETECTED",
+    "Memory Test: 262144MB OK",
+    "",
+    "Initializing controllers ..................... [ OK ]",
+    "Mounting /dev/skills ........................... [ OK ]",
+    "Mounting /dev/projects .......................... [ OK ]",
+    "Loading kernel modules: react.ko fastapi.ko sql.ko . [ OK ]",
+    "Checking CGPA integrity: 8.15/10.00 ........... [ PASS ]",
+    "Verifying credentials for MADESHWARAN_R ........ [ PASS ]",
+    "",
+    "Starting portfolio.service ..................... [ OK ]",
+    ""
+  ];
+  var bootEl = document.getElementById('boot-screen');
+  var li = 0;
+
+  function typeBootLine(text, cb){
+    var lineDiv = document.createElement('div');
+    lineDiv.className = 'boot-line';
+    bootEl.appendChild(lineDiv);
+    var i = 0;
+    if(text === ""){ lineDiv.innerHTML = "&nbsp;"; lineDiv.style.opacity = 1; return cb(); }
+    var speed = 6;
+    function step(){
+      lineDiv.textContent = text.slice(0, i);
+      lineDiv.style.opacity = 1;
+      i++;
+      if(i <= text.length){
+        setTimeout(step, speed);
+      } else {
+        cb();
+      }
+    }
+    step();
+  }
+
+  function runBoot(){
+    if(li < bootLines.length){
+      typeBootLine(bootLines[li], function(){
+        li++;
+        setTimeout(runBoot, 30);
+      });
+    } else {
+      showLoadBar();
+    }
+  }
+
+  function showLoadBar(){
+    var wrap = document.createElement('div');
+    wrap.className = 'boot-line';
+    wrap.style.opacity = 1;
+    wrap.innerHTML = 'Booting user interface<span id="boot-cursor"></span>';
+    bootEl.appendChild(wrap);
+
+    var track = document.createElement('div');
+    track.id = 'boot-bar-track';
+    var fill = document.createElement('div');
+    fill.id = 'boot-bar-fill';
+    track.appendChild(fill);
+    bootEl.appendChild(track);
+
+    var pct = 0;
+    var iv = setInterval(function(){
+      pct += Math.random()*18 + 8;
+      if(pct >= 100){ pct = 100; }
+      fill.style.width = pct + '%';
+      if(pct >= 100){
+        clearInterval(iv);
+        setTimeout(finishBoot, 350);
+      }
+    }, 140);
+  }
+
+  function finishBoot(){
+    bootEl.classList.add('hide');
+    setTimeout(function(){
+      bootEl.style.display = 'none';
+      document.getElementById('site').classList.add('ready');
+      startTypingRole();
+    }, 550);
+  }
+
+  setTimeout(runBoot, 200);
+
+  /* ============ LIVE CLOCK ============ */
+  var clockEl = document.getElementById('clock');
+  function tickClock(){
+    var d = new Date();
+    var h = String(d.getHours()).padStart(2,'0');
+    var m = String(d.getMinutes()).padStart(2,'0');
+    var s = String(d.getSeconds()).padStart(2,'0');
+    clockEl.textContent = h + ':' + m + ':' + s;
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  /* ============ MOBILE NAV ============ */
+  var burger = document.getElementById('nav-burger');
+  var navLinks = document.getElementById('nav-links');
+  burger.addEventListener('click', function(){
+    navLinks.classList.toggle('open');
+  });
+  navLinks.querySelectorAll('a').forEach(function(a){
+    a.addEventListener('click', function(){ navLinks.classList.remove('open'); });
+  });
+
+  /* active nav highlight on scroll */
+  var sections = ['hero','skills','experience','projects','contact'].map(function(id){ return document.getElementById(id); });
+  var navA = navLinks.querySelectorAll('a');
+  window.addEventListener('scroll', function(){
+    var pos = window.scrollY + 120;
+    var current = sections[0];
+    sections.forEach(function(sec){ if(sec && pos >= sec.offsetTop){ current = sec; } });
+    navA.forEach(function(a){
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current.id);
+    });
+  });
+
+  /* ============ TYPING ROLE TERMINAL ============ */
+  var roles = [
+    "Software Developer",
+    "Java",
+    "M.Tech CSE @ VIT Vellore",
+    "B.E CSE @ KEC Vellore"
+  ];
+  var roleEl = document.getElementById('typed-role');
+  var rIdx = 0, cIdx = 0, deleting = false;
+
+  function startTypingRole(){
+    typeStep();
+  }
+  function typeStep(){
+    var current = roles[rIdx];
+    if(!deleting){
+      cIdx++;
+      roleEl.textContent = current.slice(0, cIdx);
+      if(cIdx === current.length){
+        deleting = true;
+        setTimeout(typeStep, 1600);
+        return;
+      }
+      setTimeout(typeStep, 45);
+    } else {
+      cIdx--;
+      roleEl.textContent = current.slice(0, cIdx);
+      if(cIdx === 0){
+        deleting = false;
+        rIdx = (rIdx + 1) % roles.length;
+        setTimeout(typeStep, 300);
+        return;
+      }
+      setTimeout(typeStep, 20);
+    }
+  }
+
+  /* ============ CONTACT TERMINAL ============ */
+  var out = document.getElementById('term-output');
+  var input = document.getElementById('term-input');
+
+  function printLine(html, cls){
+    var d = document.createElement('div');
+    d.className = 'line' + (cls ? ' ' + cls : '');
+    d.innerHTML = html;
+    out.appendChild(d);
+    out.scrollTop = out.scrollHeight;
+  }
+
+  var welcomed = false;
+  function welcome(){
+    if(welcomed) return;
+    welcomed = true;
+    printLine('Connected to madesh-contact-shell v1.0', 'sys');
+    printLine("Type <span class='hl'>help</span> to see available commands.", 'sys');
+  }
+
+  var commands = {
+    help: function(){
+      printLine("Available commands:");
+      printLine("&nbsp;&nbsp;help          — show this list");
+      printLine("&nbsp;&nbsp;whoami        — about me");
+      printLine("&nbsp;&nbsp;contact       — email &amp; phone");
+      printLine("&nbsp;&nbsp;github        — open GitHub profile");
+      printLine("&nbsp;&nbsp;linkedin      — open LinkedIn profile");
+      printLine("&nbsp;&nbsp;location      — where I'm based");
+      printLine("&nbsp;&nbsp;sudo hire me  — you know what to do");
+      printLine("&nbsp;&nbsp;clear         — clear the terminal");
+    },
+    whoami: function(){
+      printLine("Madeshwaran R — M.Tech CSE @ VIT Vellore. Full-stack + applied-AI builder.");
+    },
+    contact: function(){
+      printLine("Email: <a href='mailto:madesh4533@gmail.com'>madesh4533@gmail.com</a>");
+      printLine("Phone: <a href='tel:+916381791443'>+91 63817 91443</a>");
+    },
+    github: function(){
+      printLine("Opening <span class='hl'>github.com/madesh003</span> ...");
+      window.open('https://github.com/madesh003', '_blank');
+    },
+    linkedin: function(){
+      printLine("Opening <span class='hl'>linkedin.com/in/madesh003</span> ...");
+      window.open('https://linkedin.com/in/madesh003', '_blank');
+    },
+    location: function(){
+      printLine("Sembarayanellore, Katpadi, Vellore — 632519, India.");
+    },
+    clear: function(){
+      out.innerHTML = '';
+      welcomed = false;
+    }
+  };
+
+  function handleCommand(raw){
+    var cmd = raw.trim();
+    printLine("<span style='color:var(--green)'>guest@madesh:~$</span> " + escapeHtml(cmd));
+    var lower = cmd.toLowerCase();
+    if(lower === 'sudo hire me'){
+      printLine("[sudo] password for guest: ****", 'sys');
+      printLine("Permission granted. Redirecting to email client...", 'warn');
+      window.location.href = 'mailto:madesh4533@gmail.com?subject=Let%27s%20talk';
+      return;
+    }
+    if(commands[lower]){
+      commands[lower]();
+    } else if(lower === ''){
+      /* no-op */
+    } else {
+      printLine("bash: " + escapeHtml(cmd) + ": command not found. Try <span class='hl'>help</span>.", 'warn');
+    }
+  }
+
+  function escapeHtml(str){
+    var d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  input.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){
+      var val = input.value;
+      if(val.trim() !== ''){ handleCommand(val); }
+      input.value = '';
+    }
+  });
+
+  document.querySelectorAll('.hint-chip').forEach(function(chip){
+    chip.addEventListener('click', function(){
+      input.focus();
+      handleCommand(chip.getAttribute('data-cmd'));
+    });
+  });
+
+  var contactSection = document.getElementById('contact');
+  var seen = false;
+  window.addEventListener('scroll', function(){
+    if(seen) return;
+    var rect = contactSection.getBoundingClientRect();
+    if(rect.top < window.innerHeight * 0.75){
+      seen = true;
+      welcome();
+    }
+  });
+
+})();
+</script>
+
+</body>
+</html>
